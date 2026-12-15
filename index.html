@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AirSocial — The Social Network That Works Without the Internet</title>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #060a14;
+    --bg2: #0a1120;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.09);
+    --text: #e8ecf5;
+    --muted: #8b96ad;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --glow: rgba(56,189,248,0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+  ::selection { background: rgba(56,189,248,.35); }
+
+  /* ---------- NAV ---------- */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 5vw;
+    backdrop-filter: blur(14px);
+    background: rgba(6,10,20,0.55);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 1.25rem; letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .logo svg { flex-shrink: 0; }
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.9rem;
+    font-weight: 500; transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    padding: 9px 20px; border-radius: 999px; border: none; cursor: pointer;
+    font-weight: 600; font-size: 0.9rem; color: #04121f;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    box-shadow: 0 0 24px var(--glow);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 0 36px var(--glow); }
+  @media (max-width: 720px) { .nav-links { display: none; } }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 5vw 80px;
+  }
+  #mesh { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-inner { position: relative; z-index: 2; max-width: 900px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 16px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    color: var(--accent); background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.25); margin-bottom: 28px;
+    animation: float 4s ease-in-out infinite;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent3); box-shadow: 0 0 10px var(--accent3); }
+  h1 {
+    font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.08;
+    font-weight: 900; letter-spacing: -1.5px; margin-bottom: 24px;
+  }
+  h1 .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 5s linear infinite;
+  }
+  .hero p {
+    font-size: clamp(1rem, 2vw, 1.2rem); color: var(--muted); max-width: 620px;
+    margin: 0 auto 40px; line-height: 1.7;
+  }
+  .hero-ctas { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    padding: 15px 32px; border-radius: 14px; font-weight: 700; font-size: 1rem;
+    text-decoration: none; cursor: pointer; border: none; transition: all .25s;
+  }
+  .btn-primary {
+    color: #04121f; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    box-shadow: 0 8px 32px var(--glow);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 44px var(--glow); }
+  .btn-ghost {
+    color: var(--text); background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.09); transform: translateY(-2px); }
+
+  .stats {
+    display: flex; justify-content: center; gap: clamp(30px, 6vw, 80px);
+    margin-top: 80px; flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat .num {
+    font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900;
+    background: linear-gradient(180deg, #fff, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .stat .lbl { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+  /* ---------- SECTIONS ---------- */
+  section { padding: 110px 5vw; position: relative; }
+  .section-head { text-align: center; max-width: 640px; margin: 0 auto 64px; }
+  .section-tag {
+    font-size: 0.78rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  .section-head h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.5px; }
+  .section-head p { color: var(--muted); margin-top: 16px; line-height: 1.7; }
+
+  /* Feature cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; max-width: 1200px; margin: 0 auto; }
+  .card {
+    position: relative; padding: 32px 28px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    backdrop-filter: blur(8px); overflow: hidden;
+    transition: transform .3s, border-color .3s, box-shadow .3s;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 0%), rgba(56,189,248,0.09), transparent 40%);
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .card:hover { transform: translateY(-6px); border-color: rgba(56,189,248,0.35); box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .card:hover::before { opacity: 1; }
+  .icon {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    margin-bottom: 20px;
+  }
+  .icon svg { width: 26px; height: 26px; }
+  .card h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 10px; }
+  .card p { color: var(--muted); font-size: 0.92rem; line-height: 1.65; }
+  .c1 { background: rgba(56,189,248,0.12); color: var(--accent); }
+  .c2 { background: rgba(167,139,250,0.12); color: var(--accent2); }
+  .c3 { background: rgba(52,211,153,0.12); color: var(--accent3); }
+  .c4 { background: rgba(251,113,133,0.12); color: #fb7185; }
+  .c5 { background: rgba(251,191,36,0.12); color: #fbbf24; }
+  .c6 { background: rgba(96,165,250,0.12); color: #60a5fa; }
+
+  /* How it works */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 30px; max-width: 1100px; margin: 0 auto; position: relative; }
+  .step { text-align: center; position: relative; padding: 0 10px; }
+  .step-num {
+    width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; font-size: 1.2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #04121f; box-shadow: 0 0 30px var(--glow);
+  }
+  .step h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .step p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+  .step-line {
+    position: absolute; top: 28px; left: calc(50% + 50px); right: calc(-50% + 50px);
+    height: 1px; background: linear-gradient(90deg, transparent, rgba(56,189,248,0.4), transparent);
+  }
+  @media (max-width: 900px) { .step-line { display: none; } }
+
+  /* Security band */
+  .security {
+    border-radius: 28px; margin: 0 5vw 110px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.08), rgba(167,139,250,0.08));
+    border: 1px solid rgba(56,189,248,0.2);
+    padding: clamp(40px, 6vw, 80px);
+    display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center;
+  }
+  @media (max-width: 800px) { .security { grid-template-columns: 1fr; } }
+  .security h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 16px; }
+  .security p { color: var(--muted); line-height: 1.7; max-width: 560px; }
+  .shield { display: flex; align-items: center; justify-content: center; }
+  .shield-ring {
+    width: 180px; height: 180px; border-radius: 50%;
+    display: grid; place-items: center; position: relative;
+    background: conic-gradient(from 0deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+    animation: spin 8s linear infinite;
+  }
+  .shield-ring::after {
+    content: ""; position: absolute; inset: 8px; border-radius: 50%;
+    background: var(--bg2);
+  }
+  .shield-ring svg { position: relative; z-index: 1; width: 64px; height: 64px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Chips strip */
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+  .chip {
+    padding: 8px 18px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted);
+    transition: all .25s;
+  }
+  .chip:hover { color: var(--text); border-color: rgba(56,189,248,0.4); }
+
+  /* Downloads */
+  .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; max-width: 1100px; margin: 0 auto; }
+  .dl-card {
+    position: relative; padding: 36px 30px; border-radius: 22px; text-align: center;
+    background: var(--card); border: 1px solid var(--border); backdrop-filter: blur(8px);
+    transition: transform .3s, border-color .3s, box-shadow .3s;
+  }
+  .dl-card:hover { transform: translateY(-6px); border-color: rgba(56,189,248,0.4); box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+  .dl-card.primary {
+    background: linear-gradient(160deg, rgba(56,189,248,0.12), rgba(167,139,250,0.12));
+    border-color: rgba(56,189,248,0.35);
+  }
+  .dl-badge {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    padding: 5px 16px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #04121f;
+  }
+  .dl-icon {
+    width: 68px; height: 68px; margin: 0 auto 22px; border-radius: 18px;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+  }
+  .dl-icon svg { width: 34px; height: 34px; }
+  .dl-card h3 { font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; }
+  .dl-card .dl-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 6px; }
+  .dl-card .dl-meta { color: var(--muted); font-size: 0.8rem; margin-bottom: 24px; opacity: .8; }
+  .dl-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 30px; border-radius: 13px; font-weight: 700; font-size: 0.95rem;
+    text-decoration: none; color: #04121f;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    box-shadow: 0 8px 26px var(--glow); transition: all .25s;
+  }
+  .dl-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 38px var(--glow); }
+  .dl-btn.ghost { background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+  .dl-btn.ghost:hover { background: rgba(255,255,255,0.11); }
+  .dl-btn.soon { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px dashed var(--border); box-shadow: none; cursor: default; }
+  .dl-btn.soon:hover { transform: none; background: rgba(255,255,255,0.05); }
+  .dl-btn svg { width: 18px; height: 18px; }
+
+  /* Install guides */
+  .install-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; max-width: 1200px; margin: 40px auto 0; }
+  .install-card { padding: 28px 26px; }
+  .install-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .install-head .icon { width: 44px; height: 44px; margin-bottom: 0; border-radius: 12px; }
+  .install-head .icon svg { width: 22px; height: 22px; }
+  .install-head h3 { font-size: 1.1rem; font-weight: 800; }
+  .install-steps { list-style: none; counter-reset: step; }
+  .install-steps li {
+    counter-increment: step; position: relative;
+    padding: 9px 0 9px 40px; color: var(--muted); font-size: 0.9rem; line-height: 1.6;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .install-steps li:last-child { border-bottom: none; }
+  .install-steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 9px;
+    width: 26px; height: 26px; border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 0.75rem; font-weight: 800; color: #04121f;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  .install-note {
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    font-size: 0.8rem; line-height: 1.55; color: var(--muted);
+    background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.18);
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.82em; padding: 1px 6px; border-radius: 6px;
+    background: rgba(255,255,255,0.08); color: var(--accent);
+  }
+
+  /* Footer CTA */
+  .cta-band {
+    text-align: center; padding: 120px 5vw;
+    background:
+      radial-gradient(800px 400px at 50% 120%, rgba(56,189,248,0.15), transparent),
+      var(--bg2);
+  }
+  .cta-band h2 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; letter-spacing: -1px; margin-bottom: 18px; }
+  .cta-band p { color: var(--muted); margin-bottom: 36px; }
+
+  footer {
+    padding: 40px 5vw; text-align: center; color: var(--muted); font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  footer .logo { justify-content: center; margin-bottom: 10px; }
+
+  /* Reveal animation */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes shimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useEffect, useRef, useState } = React;
+
+/* ---------- Canvas mesh network ---------- */
+function MeshCanvas() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext('2d');
+    let w, h, nodes = [], raf;
+    const mouse = { x: -9999, y: -9999 };
+    const COUNT = Math.min(90, Math.floor(window.innerWidth / 16));
+
+    function resize() {
+      w = canvas.width = canvas.offsetWidth * devicePixelRatio;
+      h = canvas.height = canvas.offsetHeight * devicePixelRatio;
+      canvas.style.width = canvas.offsetWidth + 'px';
+      canvas.style.height = canvas.offsetHeight + 'px';
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      w /= devicePixelRatio; h /= devicePixelRatio;
+      nodes = Array.from({ length: COUNT }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+        r: Math.random() * 1.8 + .8,
+        c: ['56,189,248', '167,139,250', '52,211,153'][Math.floor(Math.random() * 3)]
+      }));
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const R = 140;
+      for (const n of nodes) {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > w) n.vx *= -1;
+        if (n.y < 0 || n.y > h) n.vy *= -1;
+        // mouse attraction
+        const dx = mouse.x - n.x, dy = mouse.y - n.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 220 && d > 1) { n.x += dx / d * .15; n.y += dy / d * .15; }
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < R) {
+            ctx.strokeStyle = `rgba(56,189,248,${(1 - d / R) * .22})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+      }
+      for (const n of nodes) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${n.c},.85)`;
+        ctx.shadowColor = `rgba(${n.c},.8)`; ctx.shadowBlur = 8;
+        ctx.fill(); ctx.shadowBlur = 0;
+      }
+      raf = requestAnimationFrame(draw);
+    }
+
+    const onMove = e => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left; mouse.y = e.clientY - rect.top;
+    };
+    const onLeave = () => { mouse.x = -9999; mouse.y = -9999; };
+    resize(); draw();
+    window.addEventListener('resize', resize);
+    canvas.parentElement.addEventListener('mousemove', onMove);
+    canvas.parentElement.addEventListener('mouseleave', onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      canvas.parentElement.removeEventListener('mousemove', onMove);
+      canvas.parentElement.removeEventListener('mouseleave', onLeave);
+    };
+  }, []);
+  return <canvas id="mesh" ref={ref} />;
+}
+
+/* ---------- Reveal on scroll ---------- */
+function Reveal({ children, delay = 0, className = '' }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const obs = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { el.classList.add('visible'); obs.disconnect(); }
+    }, { threshold: .15 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return <div ref={ref} className={`reveal ${className}`} style={{ transitionDelay: delay + 'ms' }}>{children}</div>;
+}
+
+/* ---------- Icons ---------- */
+const I = {
+  bolt: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+  shield: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>,
+  chat: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+  image: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>,
+  users: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  globe: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+  lock: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+  qr: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M18 18h3v3h-3z"/></svg>,
+  layers: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>,
+  wifi: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>,
+  clock: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>,
+  heart: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>,
+  send: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>,
+  eye: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+  android: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 16V9l7-4 7 4v7"/><path d="M3 16h18v2a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-1H8v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2z"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/></svg>,
+  apple: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 1.36 0 2.74-1.5 3.68-2.94.94-1.5.94-3.44.38-5.1-.75-2.25-2.5-3.75-4.56-3.75-1.25 0-2.5.75-3.5.75-.94 0-2.19-.75-3.44-.75-2.13 0-4 1.5-5 4.06-1.63 4.5-.44 11.5 1.5 13.06.75.75 1.5 1.5 2.44 1.5 1.13 0 1.88-.75 3.5-.75z"/><path d="M14.5 5.5c-.75-1-1.75-1.5-2.5-1.5-1 0-2 .5-2.75 1.5"/></svg>,
+  download: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>,
+  box: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>,
+  play: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="m10 8 5 3-5 3z"/><path d="M8 21h8"/></svg>,
+  win: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5.5 10.5 4.4v7.1H3z"/><path d="M11.8 4.2 21 3v8.5h-9.2z"/><path d="M3 12.5h7.5v7.1L3 18.5z"/><path d="M11.8 12.5H21V21l-9.2-1.2z"/></svg>,
+  laptop: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 20h20"/></svg>,
+  terminal: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+};
+
+/* ---------- Data ---------- */
+const FEATURES = [
+  { icon: I.wifi, cls: 'c1', title: 'Bluetooth Mesh Networking', desc: 'Devices discover and link over BLE — no cellular, no Wi-Fi, no data plan required. Your phone is the network.' },
+  { icon: I.bolt, cls: 'c2', title: 'Blazing Local Sync', desc: 'Posts, messages and media propagate device-to-device with store-and-forward relays. Content hops through friends.' },
+  { icon: I.shield, cls: 'c3', title: 'End-to-End Encrypted', desc: 'X25519 key exchange + AES-256-GCM session channels. Even relayed messages are unreadable to intermediaries.' },
+  { icon: I.chat, cls: 'c4', title: 'Messenger & Groups', desc: '1:1 and group chats with delivery/read receipts — all inside the same encrypted, offline channel.' },
+  { icon: I.image, cls: 'c5', title: 'Rich Posts & Media', desc: 'Text, photos, videos, polls and questions. Stories that expire after 24 hours, by design.' },
+  { icon: I.users, cls: 'c6', title: 'Communities & Feeds', desc: 'Follow friends, join groups, browse a feed sorted by latest, friends or interests — all locally computed.' },
+];
+
+const STEPS = [
+  { num: '1', title: 'Open the App', desc: 'No signup, no email, no phone number. AirSocial generates a local identity with an Ed25519 keypair on first launch.' },
+  { num: '2', title: 'Verify Friends', desc: 'Scan a QR code to exchange keys and establish mutual trust. Discovery modes let you go invisible when you want.' },
+  { num: '3', title: 'Socialize Offline', desc: 'Post, chat, share media — everything travels peer-to-peer over Bluetooth and relays through mutual friends.' },
+];
+
+const CHIPS = ['BLE Mesh', 'AES-256-GCM', 'Ed25519', 'Store-and-Forward', 'QR Verification', 'Hebrew + English RTL', 'Android & iOS', 'Zero Internet'];
+
+const DOWNLOADS = [
+  {
+    badge: 'Latest', primary: true, icon: I.android,
+    title: 'Android APK', sub: 'Install directly on any Android device',
+    meta: 'AirSocial-release.apk · ~70 MB · v1.4',
+    href: 'dist/AirSocial-release.apk', btn: 'Download APK', icon2: I.download
+  },
+  {
+    badge: null, primary: false, icon: I.box,
+    title: 'Android App Bundle', sub: 'For Google Play Store distribution',
+    meta: 'AirSocial-release.aab · ~53 MB · Play Console ready',
+    href: 'dist/AirSocial-release.aab', btn: 'Download AAB', icon2: I.download
+  },
+  {
+    badge: 'Desktop', primary: false, icon: I.apple,
+    title: 'macOS', sub: 'Apple Silicon & Intel Macs',
+    meta: 'AirSocial-macos.zip · ~20 MB · drag to Applications',
+    href: 'dist/AirSocial-macos.zip', btn: 'Download for macOS', icon2: I.download
+  },
+  {
+    badge: 'Desktop', primary: false, icon: I.win,
+    title: 'Windows', sub: 'Windows 10 / 11 (64-bit)',
+    meta: 'AirSocial-Setup-1.0.0.exe · installer',
+    href: 'dist/windows-installer/AirSocial-Setup-1.0.0.exe', btn: 'Download for Windows', icon2: I.download
+  },
+  {
+    badge: null, primary: false, icon: I.apple,
+    title: 'iOS (iPhone)', sub: 'TestFlight & App Store build',
+    meta: 'Unsigned IPA — signing & TestFlight coming soon',
+    href: null, btn: 'Coming Soon', icon2: null, soon: true
+  },
+  {
+    badge: 'Web', primary: false, icon: I.play,
+    title: 'Web Preview', sub: 'Run in any modern browser',
+    meta: 'dist/web — experimental, BLE features limited',
+    href: 'dist/web/index.html', btn: 'Open Web App', icon2: I.download, noDownload: true
+  },
+];
+
+const INSTALLS = [
+  {
+    icon: I.android, cls: 'c1', os: 'Android',
+    steps: [
+      'Download AirSocial-release.apk using the button above.',
+      'Open the file — Android will ask to allow installs from this source. Tap Settings → allow, then go back.',
+      'Tap Install, then open AirSocial from your app drawer.',
+      'Grant Bluetooth permission when prompted — it powers the whole mesh.',
+    ],
+    note: 'On Android 8+, sideloading is one-time per source. Play Store AAB builds install normally once published.'
+  },
+  {
+    icon: I.apple, cls: 'c2', os: 'iPhone / iPad',
+    steps: [
+      'iOS builds are distributed via TestFlight while the App Store listing is in review.',
+      'Install TestFlight from the App Store, open your invite link, and tap Install.',
+      'Launch AirSocial and allow Bluetooth access when prompted.',
+    ],
+    note: 'Direct .ipa sideloading requires a paid developer account — TestFlight is the intended path.'
+  },
+  {
+    icon: I.apple, cls: 'c3', os: 'macOS',
+    steps: [
+      'Download AirSocial-macos.zip and double-click to extract airsocial.app.',
+      'Drag airsocial.app into your Applications folder.',
+      'On first launch, right-click → Open (or System Settings → Privacy & Security → Open Anyway) to bypass Gatekeeper for unsigned builds.',
+      'Grant Bluetooth permission when prompted.',
+    ],
+    note: 'The build is unsigned — macOS shows a one-time warning. AirSocial is not notarized yet.'
+  },
+  {
+    icon: I.win, cls: 'c5', os: 'Windows',
+    steps: [
+      'Download AirSocial-Setup-1.0.0.exe using the button above.',
+      'Run the installer and follow the prompts — it adds AirSocial to your Start menu.',
+      'Launch AirSocial and grant Bluetooth permission when prompted.',
+      'Prefer building from source? Install Flutter + Visual Studio 2022 ("Desktop development with C++") and run: flutter build windows --release',
+    ],
+    note: 'Windows builds must be compiled on Windows — Flutter cannot cross-compile from macOS or Linux.'
+  },
+  {
+    icon: I.play, cls: 'c6', os: 'Web (experimental)',
+    steps: [
+      'Open the web build in Chrome, Edge, Safari or Firefox.',
+      'No installation required — it runs entirely in the browser tab.',
+      'Note: BLE-dependent features (peer discovery, mesh sync) are limited on web.',
+    ],
+    note: 'The web build is a preview only. For the full offline mesh experience, use the Android, iOS or desktop apps.'
+  },
+];
+
+/* ---------- App ---------- */
+function App() {
+  useEffect(() => {
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+    });
+  }, []);
+
+  return (
+    <React.Fragment>
+      <nav>
+        <div className="logo">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <defs><linearGradient id="ag" x1="0" y1="0" x2="24" y2="24"><stop stopColor="#7C6CFF"/><stop offset="0.5" stopColor="#8E7BFF"/><stop offset="1" stopColor="#FF8E6E"/></linearGradient></defs>
+            <rect width="24" height="24" rx="5.4" fill="url(#ag)"/>
+            <g stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none">
+              <path d="M6.4 11.6a6 6 0 0 1 11.3 0"/>
+              <path d="M8.6 12.4a3.6 3.6 0 0 1 6.8 0"/>
+            </g>
+            <circle cx="9.6" cy="15.2" r="4.2" fill="#fff"/>
+            <circle cx="14.4" cy="14.4" r="4.2" fill="#fff"/>
+          </svg>
+          AirSocial
+        </div>
+        <div className="nav-links">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#security">Security</a>
+          <a href="#install">Install</a>
+        </div>
+        <a className="nav-cta" href="#download" style={{textDecoration:'none', display:'inline-block'}}>Get the App</a>
+      </nav>
+
+      {/* HERO */}
+      <header className="hero">
+        <MeshCanvas />
+        <div className="hero-inner">
+          <div className="badge"><span className="dot"></span> 100% Offline · Bluetooth-Powered</div>
+          <h1>Your social network,<br/>wherever <span className="grad">people gather</span></h1>
+          <p>
+            AirSocial turns nearby phones into a private social network — posts, stories, chats and
+            communities that travel peer-to-peer over Bluetooth. No internet. No servers. No data collected.
+          </p>
+          <div className="hero-ctas">
+            <a className="btn btn-primary" href="#features">Explore Features</a>
+            <a className="btn btn-ghost" href="#how">How it works</a>
+          </div>
+          <div className="stats">
+            <div className="stat"><div className="num">0</div><div className="lbl">Internet required</div></div>
+            <div className="stat"><div className="num">256-bit</div><div className="lbl">AES encryption</div></div>
+            <div className="stat"><div className="num">24h</div><div className="lbl">Story expiry</div></div>
+            <div className="stat"><div className="num">2</div><div className="lbl">Languages + RTL</div></div>
+          </div>
+          <div className="chips" style={{marginTop: 48}}>
+            {CHIPS.map(c => <span key={c} className="chip">{c}</span>)}
+          </div>
+        </div>
+      </header>
+
+      {/* FEATURES */}
+      <section id="features">
+        <Reveal className="section-head">
+          <div className="section-tag">Capabilities</div>
+          <h2>Everything a social app does. Nothing it shouldn't.</h2>
+          <p>Full social features — engineered to work entirely over short-range radio links between devices.</p>
+        </Reveal>
+        <div className="grid">
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 70}>
+              <div className="card">
+                <div className={`icon ${f.cls}`}>{f.icon}</div>
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section id="how">
+        <Reveal className="section-head">
+          <div className="section-tag">Simple by design</div>
+          <h2>From zero to social in three steps</h2>
+        </Reveal>
+        <div className="steps">
+          {STEPS.map((s, i) => (
+            <Reveal key={s.num} delay={i * 120}>
+              <div className="step">
+                {i < STEPS.length - 1 && <div className="step-line" />}
+                <div className="step-num">{s.num}</div>
+                <h3>{s.title}</h3>
+                <p>{s.desc}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* SECURITY */}
+      <section id="security">
+        <div className="security">
+          <Reveal>
+            <div className="section-tag" style={{textAlign:'left'}}>Security</div>
+            <h2>Private by architecture, not by policy</h2>
+            <p>
+              Every connection starts with an X25519 key exchange inside a mutually authenticated,
+              Ed25519-verified session. Messages are sealed with AES-256-GCM — relay nodes that forward
+              your content physically cannot read it. Blocking, muting and discoverability controls are
+              enforced locally on every device.
+            </p>
+            <div className="chips">
+              {['X25519 ECDH','HKDF','AES-256-GCM','Ed25519','Mutual Auth','Local Moderation']
+                .map(c => <span key={c} className="chip">{c}</span>)}
+            </div>
+          </Reveal>
+          <Reveal delay={150}>
+            <div className="shield">
+              <div className="shield-ring">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* DOWNLOADS */}
+      <section id="download">
+        <Reveal className="section-head">
+          <div className="section-tag">Get AirSocial</div>
+          <h2>Download for your device</h2>
+          <p>Free and open. Grab the build for your platform — no account, no tracking, ever.</p>
+        </Reveal>
+        <div className="dl-grid">
+          {DOWNLOADS.map((d, i) => (
+            <Reveal key={d.title} delay={i * 90}>
+              <div className={`dl-card ${d.primary ? 'primary' : ''}`} style={{ marginTop: d.badge ? 12 : 0 }}>
+                {d.badge && <div className="dl-badge">{d.badge}</div>}
+                <div className="dl-icon" style={{ color: d.primary ? 'var(--accent)' : 'var(--accent2)' }}>{d.icon}</div>
+                <h3>{d.title}</h3>
+                <div className="dl-sub">{d.sub}</div>
+                <div className="dl-meta">{d.meta}</div>
+                {d.soon ? (
+                  <span className="dl-btn soon">{d.btn}</span>
+                ) : d.anchor ? (
+                  <a className="dl-btn ghost" href={d.anchor}>
+                    {d.icon2}{d.btn}
+                  </a>
+                ) : (
+                  <a className="dl-btn" href={d.href} {...(d.noDownload ? {} : {download: true})}>
+                    {d.icon2}{d.btn}
+                  </a>
+                )}
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* INSTALL GUIDES */}
+      <section id="install">
+        <Reveal className="section-head">
+          <div className="section-tag">Installation</div>
+          <h2>Install on any platform</h2>
+          <p>Step-by-step guides for every build — plus honest notes about what's ready today.</p>
+        </Reveal>
+        <div className="install-grid">
+          {INSTALLS.map((g, i) => (
+            <Reveal key={g.os} delay={i * 70}>
+              <div className="card install-card">
+                <div className="install-head">
+                  <div className={`icon ${g.cls}`}>{g.icon}</div>
+                  <h3>{g.os}</h3>
+                </div>
+                <ol className="install-steps">
+                  {g.steps.map(s => <li key={s}>{s}</li>)}
+                </ol>
+                <div className="install-note">{g.note}</div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="cta-band">
+        <Reveal>
+          <h2>The network is already around you.</h2>
+          <p>AirSocial for Android &amp; iOS — free, open, and impossible to surveil from the cloud.</p>
+          <a className="btn btn-primary" href="#download">Download AirSocial</a>
+        </Reveal>
+      </section>
+
+      <footer>
+        <div className="logo">AirSocial</div>
+        <p>© 2026 AirSocial — Social networking without the internet.</p>
+        <p style={{marginTop:6, fontSize:'0.75rem'}}>BLE Mesh · E2E Encrypted · English + עברית</p>
+      </footer>
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
